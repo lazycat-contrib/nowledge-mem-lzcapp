@@ -19,6 +19,74 @@ application:
       backend: http://nowledge-mem-snap:14335
       disable_trim_location: true
   injects:
+    # mem only redirects / -> /app when the request carries a valid nmem_api_key
+    # (cookie/header/query); otherwise / answers 401 JSON. The launcher opens the
+    # domain root, so redirect it to the SPA unconditionally. lzcos v1.6.3+.
+    - id: root-redirect-app
+      on: request
+      auth_required: false
+      when:
+        - /
+      do: |
+        const query = String(ctx.request.raw_query || "");
+        ctx.response.send(302, "", { location: query ? "/app?" + query : "/app" });
+
+    # mem prints the generated API key to its application log
+    # (remote_access_api_key=...). Read it with ctx.fs and cache it per platform
+    # user so the browser inject below can fill the login form. Falls back to the
+    # cached value when the log line has rotated away.
+    - id: nmem-login-key-source
+      on: request
+      when:
+        - /app
+        - /app/*
+      do: |
+        if (String(ctx.request.method || "GET").toUpperCase() !== "GET") return;
+        const accept = String(ctx.headers.get("accept") || "");
+        if (accept && accept.indexOf("text/html") < 0) return;
+
+        let key = "";
+
+        // 1) remote_access_api_key=... in the application log
+        try {
+          const log = ctx.fs.readText("/lzcapp/var/data/NowledgeGraph/Logs/app.log", { max_bytes: 8388608 });
+          const matched = log.match(/remote_access_api_key=([0-9A-Za-z_.:\-]+)/);
+          if (matched) key = matched[1];
+        } catch (e) {}
+
+        // 2) previously captured value (survives log rotation)
+        if (!key) {
+          const cached = ctx.persist.get("nmem.api_key");
+          if (typeof cached === "string") key = cached;
+        }
+
+        if (!key) {
+          console.log("[nmem-login] no API key found in app log or persist");
+          return;
+        }
+        if (ctx.persist.get("nmem.api_key") !== key) {
+          ctx.persist.set("nmem.api_key", key);
+          console.log("[nmem-login] cached API key " + key.slice(0, 12) + "...");
+        }
+
+    # Fill the mem API key on the login screen (password-only field) and click Connect.
+    - id: nmem-login-autofill
+      when:
+        - /app
+        - /app/*
+      do:
+        - src: builtin://simple-inject-password
+          params:
+            password:
+              $persist: nmem.api_key
+            allowPasswordOnly: true
+            passwordSelector: "#self-hosted-api-key"
+            submitKeywords: "Connect,连接"
+            submitMode: click
+            submitDelayMs: 200
+            autoSubmit: true
+            observerTimeoutMs: 20000
+
     - id: snap-login-autofill
       when:
         - /snap/login
@@ -28,7 +96,7 @@ application:
             user: "{{ .U.snap_admin_username }}"
             password: "{{ .U.snap_admin_password }}"
 usage: |
-  On first run, NowledgeMem auto-generates a default API key. Keep it safe; AI tools need this key to connect, and you can find it in the application logs.
+  On first run, NowledgeMem auto-generates a default API key. The login page fills and submits it for you; if it does not, look for remote_access_api_key in the application logs. Keep it safe; AI tools need this key to connect.
   This app imports LazyCat local Skills and MCP Provider resources. AI agents should load /lzcsys/run/pkgm/resources/skills/system/lazycat-local-resource.skill/SKILL.md first, then discover available resources from /lzcapp/run/resources/skills/ and /lzcapp/run/resources/mcp-providers/.
   Each MCP Provider supplies an endpoint in mcp.yml. Build the final URL as http://app.<package-id>.lzcx<endpoint>. When calling MCP providers from other apps, the program must forward the real user's X-HC-USER-TICKET.
 services:
@@ -54,18 +122,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 90s
-    setup_scripts: |
-      for dir in /var/lib/nowledge-mem /etc/nowledge-mem /var/cache/nowledge-mem; do
-        if [ -d "$dir" ]; then
-          owner=$(stat -c '%u:%g' "$dir")
-          if [ "$owner" != "1001:1001" ]; then
-            echo "fix permission for [$dir]  to ($owner) -> 1001:1001)"
-            chown -R 1001:1001 "$dir"
-          else
-            echo "[$dir] permission check pass ✓"
-          fi
-        fi
-      done
   nowledge-mem-snap:
     # czyt/nowledge-mem-snap:v0.2.8
     # upstream: docker.io/czyt/nowledge-mem-snap:v0.2.8
