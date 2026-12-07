@@ -31,3 +31,22 @@ Environment overrides Repository, and Repository overrides Organization.
 
 Generated `*.lpk`, `dist/`, and `.lazycat-action/` files are intentionally not
 tracked. Download release packages from GitHub Releases.
+
+## Runtime notes
+
+- **Opening the app lands on `/app`.** mem itself only redirects `/` → `/app`
+  when the request carries a valid `nmem_api_key` (cookie/header/query); without
+  it `/` returns `401` JSON. The `root-redirect-app` request inject always
+  answers `302 /app`, so the launcher/domain root works even after the browser
+  lost its key.
+- **Login key auto-fill.** mem prints the plaintext key to the application log
+  (`remote_access_api_key=...`, file
+  `/lzcapp/var/data/NowledgeGraph/Logs/app.log`). The `nmem-login-key-source`
+  request inject reads it with `ctx.fs` and caches it in `ctx.persist`; the
+  `nmem-login-autofill` browser inject fills `#self-hosted-api-key` and clicks
+  Connect. Both run only for requests with a platform login (`auth_required`).
+- **Do not add `setup_script` to the `mem` service.** With `cap_drop: ALL` the
+  lzcinit wrapper panics with `fork/exec /usr/bin/tini: operation not permitted`,
+  and when it does run, `chown 1001:1001` on the data dirs makes mem refuse to
+  start (`local_storage_ownership_unavailable` / publication journal identity).
+  The service runs as `user: root`, so no chown is needed.

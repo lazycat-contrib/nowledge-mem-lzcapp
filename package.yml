@@ -15,7 +15,7 @@ locales:
     entries.main.title: "NowledgeMem"
     entries.snap.title: "记忆快照"
     usage: |
-      首次运行会自动生成一个默认 API Key，请妥善保管。连接 AI 工具时需要使用该密钥，可从应用日志中查看。
+      首次打开应用会自动填充登录密钥并登录；若未自动填充，可在应用日志中查找 remote_access_api_key=... 的值。请妥善保管该密钥，连接 AI 工具时需要使用。
       本应用已导入懒猫本地 Skills 和 MCP Provider 资源。AI Agent 可先读取 /lzcsys/run/pkgm/resources/skills/system/lazycat-local-resource.skill/SKILL.md，再按其说明从 /lzcapp/run/resources/skills/ 和 /lzcapp/run/resources/mcp-providers/ 发现可用资源。
       MCP Provider 的 mcp.yml 会提供 endpoint；访问地址按 http://app.<应用包名>.lzcx<endpoint> 拼接。访问其他应用提供的 MCP 时，程序需要携带真实用户请求中的 X-HC-USER-TICKET。
   en:
@@ -24,7 +24,7 @@ locales:
     entries.main.title: "NowledgeMem"
     entries.snap.title: "Memory Snap"
     usage: |
-      On first run, NowledgeMem auto-generates a default API key. Keep it safe; AI tools need this key to connect, and you can find it in the application logs.
+      On first run, NowledgeMem auto-generates a default API key. The login page fills and submits it for you; if it does not, look for remote_access_api_key in the application logs. Keep it safe; AI tools need this key to connect.
       This app imports LazyCat local Skills and MCP Provider resources. AI agents should load /lzcsys/run/pkgm/resources/skills/system/lazycat-local-resource.skill/SKILL.md first, then discover available resources from /lzcapp/run/resources/skills/ and /lzcapp/run/resources/mcp-providers/.
       Each MCP Provider supplies an endpoint in mcp.yml. Build the final URL as http://app.<package-id>.lzcx<endpoint>. When calling MCP providers from other apps, the program must forward the real user's X-HC-USER-TICKET.
 permissions:
