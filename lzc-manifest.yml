@@ -30,7 +30,6 @@ application:
       do: |
         const query = String(ctx.request.raw_query || "");
         ctx.response.send(302, "", { location: query ? "/app?" + query : "/app" });
-
     # mem prints the generated API key to its application log
     # (remote_access_api_key=...). Read it with ctx.fs and cache it per platform
     # user so the browser inject below can fill the login form. Falls back to the
@@ -68,7 +67,6 @@ application:
           ctx.persist.set("nmem.api_key", key);
           console.log("[nmem-login] cached API key " + key.slice(0, 12) + "...");
         }
-
     # Fill the mem API key on the login screen (password-only field) and click Connect.
     - id: nmem-login-autofill
       when:
@@ -86,7 +84,6 @@ application:
             submitDelayMs: 200
             autoSubmit: true
             observerTimeoutMs: 20000
-
     - id: snap-login-autofill
       when:
         - /snap/login
@@ -102,8 +99,8 @@ usage: |
 services:
   mem:
     # nowledgelabs/mem:0.10.22-vulkan
-    # upstream: docker.io/nowledgelabs/mem:0.10.130-vulkan
-    image: registry.lazycat.cloud/czyt/nowledgelabs/mem:a9ec2007a4814bc4
+    # upstream: docker.io/nowledgelabs/mem:0.10.132-vulkan
+    image: registry.lazycat.cloud/czyt/nowledgelabs/mem:1286189ec5e2b5f3
     user: "root"
     environment:
       - NOWLEDGE_IP_ALLOWLIST={{.U.ip_allowlist}}
