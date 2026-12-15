@@ -99,8 +99,8 @@ usage: |
 services:
   mem:
     # nowledgelabs/mem:0.10.22-vulkan
-    # upstream: docker.io/nowledgelabs/mem:0.10.137-vulkan
-    image: registry.lazycat.cloud/czyt/nowledgelabs/mem:3f28e58c49cfe06c
+    # upstream: docker.io/nowledgelabs/mem:0.10.138-vulkan
+    image: registry.lazycat.cloud/czyt/nowledgelabs/mem:792a8e480ab91b8e
     user: "root"
     environment:
       - NOWLEDGE_IP_ALLOWLIST={{.U.ip_allowlist}}
