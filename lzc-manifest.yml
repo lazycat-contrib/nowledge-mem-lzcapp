@@ -11,6 +11,7 @@ application:
   public_path:
     - /
     - /snap
+    - /remote-api
     - /app
   upstreams:
     - location: /
